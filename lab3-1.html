@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sudoku Solver</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        margin: 0;
+        background-color: #f0f0f0;
+      }
+      #sudoku-container {
+        text-align: center;
+      }
+      #grid {
+        display: grid;
+        grid-template-columns: repeat(var(--size), 1fr);
+        gap: 2px;
+        margin: 20px auto;
+        width: fit-content;
+      }
+      .cell {
+        width: 50px;
+        height: 50px;
+        border: 1px solid #333;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background-color: white;
+      }
+      .cell input {
+        width: 100%;
+        height: 100%;
+        text-align: center;
+        border: none;
+        font-size: 18px;
+        outline: none;
+      }
+      button {
+        margin: 10px;
+        padding: 10px 20px;
+        font-size: 16px;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="sudoku-container">
+      <h1>Sudoku Solver</h1>
+      <label for="size-select">Select Grid Size:</label>
+      <select id="size-select">
+        <option value="3">3x3</option>
+        <option value="6">6x6</option>
+      </select>
+      <br />
+      <button id="solve-btn">Solve</button>
+      <button id="reset-btn">Reset</button>
+      <div id="grid"></div>
+    </div>
+
+    <script>
+      const sizeSelect = document.getElementById("size-select");
+      const solveBtn = document.getElementById("solve-btn");
+      const resetBtn = document.getElementById("reset-btn");
+      const gridContainer = document.getElementById("grid");
+      let currentSize = 3;
+      let grid = [];
+
+      function createGrid(size) {
+        gridContainer.style.setProperty("--size", size);
+        gridContainer.innerHTML = "";
+        grid = Array.from({ length: size }, () => Array(size).fill(0));
+        for (let i = 0; i < size; i++) {
+          for (let j = 0; j < size; j++) {
+            const cell = document.createElement("div");
+            cell.className = "cell";
+            const input = document.createElement("input");
+            input.type = "number";
+            input.min = 1;
+            input.max = size;
+            input.addEventListener("input", (e) => {
+              const val = parseInt(e.target.value) || 0;
+              grid[i][j] = val;
+            });
+            cell.appendChild(input);
+            gridContainer.appendChild(cell);
+          }
+        }
+      }
+
+      function isValid(grid, row, col, num, size) {
+        for (let j = 0; j < size; j++) {
+          if (grid[row][j] === num) return false;
+        }
+
+        for (let i = 0; i < size; i++) {
+          if (grid[i][col] === num) return false;
+        }
+
+        let subSize;
+        if (size === 3) {
+          return true;
+        } else if (size === 6) {
+          subSize = { row: 2, col: 3 };
+        } else {
+          const sqrtSize = Math.sqrt(size);
+          subSize = { row: sqrtSize, col: sqrtSize };
+        }
+        const startRow = Math.floor(row / subSize.row) * subSize.row;
+        const startCol = Math.floor(col / subSize.col) * subSize.col;
+        for (let i = 0; i < subSize.row; i++) {
+          for (let j = 0; j < subSize.col; j++) {
+            if (grid[startRow + i][startCol + j] === num) return false;
+          }
+        }
+        return true;
+      }
+
+      function validateGrid(grid, size) {
+        for (let row = 0; row < size; row++) {
+          for (let col = 0; col < size; col++) {
+            const num = grid[row][col];
+            if (num !== 0) {
+              grid[row][col] = 0;
+              if (!isValid(grid, row, col, num, size)) {
+                grid[row][col] = num;
+                return `Conflict at row ${row + 1}, column ${
+                  col + 1
+                }: duplicate ${num}`;
+              }
+              grid[row][col] = num;
+            }
+          }
+        }
+        return null;
+      }
+
+      function solveSudoku(grid, size) {
+        for (let row = 0; row < size; row++) {
+          for (let col = 0; col < size; col++) {
+            if (grid[row][col] === 0) {
+              for (let num = 1; num <= size; num++) {
+                if (isValid(grid, row, col, num, size)) {
+                  grid[row][col] = num;
+                  if (solveSudoku(grid, size)) {
+                    return true;
+                  }
+                  grid[row][col] = 0;
+                }
+              }
+              return false;
+            }
+          }
+        }
+        return true;
+      }
+
+      function updateGridDisplay() {
+        const cells = gridContainer.querySelectorAll(".cell input");
+        let idx = 0;
+        for (let i = 0; i < currentSize; i++) {
+          for (let j = 0; j < currentSize; j++) {
+            cells[idx].value = grid[i][j] || "";
+            idx++;
+          }
+        }
+      }
+
+      sizeSelect.addEventListener("change", (e) => {
+        currentSize = parseInt(e.target.value);
+        createGrid(currentSize);
+      });
+
+      solveBtn.addEventListener("click", () => {
+        const error = validateGrid(grid, currentSize);
+        if (error) {
+          alert(error);
+          return;
+        }
+        if (solveSudoku(grid, currentSize)) {
+          updateGridDisplay();
+        } else {
+          alert("No solution exists for this puzzle.");
+        }
+      });
+
+      resetBtn.addEventListener("click", () => {
+        createGrid(currentSize);
+      });
+
+      createGrid(currentSize);
+    </script>
+  </body>
+</html>
